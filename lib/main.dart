@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:ui' show PlatformDispatcher;
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -426,12 +428,107 @@ class MargenApp extends StatelessWidget {
       theme: themeFor(Brightness.light),
       darkTheme: themeFor(Brightness.dark),
       locale: Locale(s.L),
-      builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(s.ts / 100)), child: child!),
+      builder: (c, child) => MediaQuery(
+        data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(s.ts / 100)),
+        child: WebPhonePreview(child: child!),
+      ),
       home: Shell(s),
     ),
   );
 }
 
+class WebPhonePreview extends StatelessWidget {
+  final Widget child;
+  const WebPhonePreview({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          if (!kIsWeb || constraints.maxWidth < 900) return child;
+
+          final availableHeight = constraints.maxHeight.isFinite ? constraints.maxHeight : 900.0;
+          final maxHeight = (availableHeight - 48).clamp(320.0, 880.0).toDouble();
+          final maxWidth = (constraints.maxWidth - 64).clamp(260.0, 430.0).toDouble();
+          final width = math.min(maxWidth, maxHeight * 0.49);
+          final height = math.min(maxHeight, width / 0.49);
+
+          return DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0, -0.15),
+                radius: 1.15,
+                colors: [Color(0xFF252B34), Color(0xFF101216)],
+              ),
+            ),
+            child: Center(
+              child: Container(
+                width: width,
+                height: height,
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF070809),
+                  borderRadius: BorderRadius.circular(46),
+                  border: Border.all(color: const Color(0xFF454A52), width: 2),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x66000000), blurRadius: 36, offset: Offset(0, 20)),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(36),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: 28,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned.fill(
+                              child: ColoredBox(
+                                color: const Color(0xFF08090B),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                                  child: Row(
+                                    children: [
+                                      const Text('9:41', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                                      const Spacer(),
+                                      const Icon(Icons.signal_cellular_alt, color: Colors.white, size: 14),
+                                      const SizedBox(width: 4),
+                                      const Icon(Icons.wifi, color: Colors.white, size: 14),
+                                      const SizedBox(width: 4),
+                                      const Icon(Icons.battery_full, color: Colors.white, size: 16),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Container(
+                              width: 74,
+                              height: 15,
+                              decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(child: child),
+                      Container(
+                        height: 18,
+                        color: const Color(0xFF08090B),
+                        alignment: Alignment.center,
+                        child: Container(
+                          width: 92,
+                          height: 4,
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+}
 /* ───────────── shared widgets ───────────── */
 Widget card(BuildContext c, Widget child, {Color? border, Color? bg}) {
   final p = pal(c);
